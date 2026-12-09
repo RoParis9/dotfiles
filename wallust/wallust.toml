@@ -1,0 +1,18 @@
+backend = "fastresize"
+color_space = "salience"
+palette = "saliencedark"
+
+# Rejects colors too close to the background's luminance (the dark-blue-on-black
+# terminal readability problem) by forcing a minimum contrast against it.
+check_contrast = true
+
+[templates]
+hyprland    = { template = 'hyprland-colors.lua', target = '~/.cache/wallust/hyprland-colors.lua' }
+hyprland_sh = { template = 'hyprland-colors.sh',  target = '~/.cache/wallust/hyprland-colors.sh' }
+waybar      = { template = 'waybar-colors.css',   target = '~/.cache/wallust/waybar-colors.css' }
+alacritty   = { template = 'alacritty-colors.toml', target = '~/.cache/wallust/alacritty-colors.toml' }
+
+[hooks]
+# Targeted hyprctl keyword updates instead of a full `hyprctl reload`, so the
+# border recolor doesn't flash/reparse the whole config.
+reload = "/home/rodrigo/.dotfiles/wallust/apply-colors.sh"

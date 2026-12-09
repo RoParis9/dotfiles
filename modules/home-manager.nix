@@ -63,6 +63,10 @@ in
     wofi = {
       enable = mkEnableOption "Wofi style from dotfiles";
     };
+
+    wallust = {
+      enable = mkEnableOption "wallust config and templates from dotfiles";
+    };
   };
 
   # ── Configuration ─────────────────────────────────────────────────────────
@@ -150,6 +154,13 @@ in
       # Wofi: launcher CSS theme.
       (mkIf cfg.wofi.enable {
         xdg.configFile."wofi/style.css".source = "${cfg.source}/wofi/style.css";
+      })
+
+      # wallust: colorscheme generator config + templates (generated output
+      # lives in ~/.cache/wallust, not managed here since it changes per-wallpaper).
+      (mkIf cfg.wallust.enable {
+        xdg.configFile."wallust/wallust.toml".source = "${cfg.source}/wallust/wallust.toml";
+        xdg.configFile."wallust/templates".source = "${cfg.source}/wallust/templates";
       })
     ]
   );

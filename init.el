@@ -234,8 +234,8 @@
         auto-save-default nil
         make-backup-files nil))
 
-;; Alpha background
-(add-to-list 'default-frame-alist '(alpha-background . 70))
+  ;; Alpha background
+  (add-to-list 'default-frame-alist '(alpha-background . 85))
 
 ;; Doom Themes
 ;;

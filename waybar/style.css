@@ -1,3 +1,5 @@
+@import url("file:///home/rodrigo/.cache/wallust/waybar-colors.css");
+
 * {
 	border: none;
 	border-radius: 10;
@@ -8,14 +10,14 @@
 
 
 #workspaces {
-  background: #000000;
+  background: @background;
   border-radius: 10px;
   margin: 6px 5px;
   padding: 0px 10px;
 }
 
 #workspaces button {
-  color: #ffffff;
+  color: @foreground;
   background: transparent;
   padding: 4px 4px;
   transition: none;
@@ -45,7 +47,7 @@ window#waybar.hidden {
 	font-size: 4px;
 	margin-bottom: 0px;
 	border-radius: 10px;
-	background: #161320;
+	background: @background;
 	transition: none;
 }
 
@@ -198,7 +200,7 @@ window#waybar.hidden {
 	border-radius: 10px;
 	transition: none;
 	color: #B5E8E0;
-	background: #161320;
+	background: @background;
 }
 
 #custom-launcher {
@@ -210,7 +212,7 @@ window#waybar.hidden {
 	border-radius: 10px;
 	transition: none;
     color: #89DCEB;
-    background: #161320;
+    background: @background;
 }
 
 #custom-power {

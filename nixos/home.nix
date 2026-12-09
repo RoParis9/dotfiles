@@ -9,6 +9,7 @@
   dotfiles.enable = true;
   # LSP packages only; keep the existing ~/.config/nvim → .dotfiles/nvim symlink.
   dotfiles.neovim.enable = true;
+  dotfiles.wallust.enable = true;
 
   home.username = "rodrigo";
   home.homeDirectory = "/home/rodrigo";

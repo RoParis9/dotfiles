@@ -19,6 +19,14 @@ return {
 		local builtin = require("telescope.builtin")
 		local actions = require("telescope.actions")
 
+		-- Nearest .git upward from the current buffer, falling back to cwd.
+		-- Keeps find_files/live_grep scoped to the project even if nvim
+		-- wasn't launched from inside it.
+		local function project_root()
+			local root = vim.fs.root(0, { ".git" })
+			return root or vim.loop.cwd()
+		end
+
 		-- Configure Telescope
 		telescope.setup({
 			defaults = {
@@ -56,7 +64,6 @@ return {
 			pickers = {
 				find_files = {
 					hidden = true,
-
 				},
 				live_grep = {
 					additional_args = function()
@@ -89,15 +96,21 @@ return {
 		local keymap = vim.keymap.set
 		local opts = { noremap = true, silent = true }
 
-		-- Search keymaps
-		keymap("n", "<leader>ff", builtin.find_files, { desc = "Find files" })
-		keymap("n", "<leader>fg", builtin.live_grep, { desc = "Live grep" })
+		-- Search keymaps (scoped to the current project root)
+		keymap("n", "<leader>ff", function()
+			builtin.find_files({ cwd = project_root() })
+		end, { desc = "Find files" })
+		keymap("n", "<leader>fg", function()
+			builtin.live_grep({ cwd = project_root() })
+		end, { desc = "Live grep" })
 		keymap("n", "<leader>fb", builtin.buffers, { desc = "Find buffers" })
 		keymap("n", "<leader>fh", builtin.help_tags, { desc = "Help tags" })
 		keymap("n", "<leader>fr", builtin.oldfiles, { desc = "Recent files" })
 		keymap("n", "<leader>fk", builtin.keymaps, { desc = "Keymaps" })
 		keymap("n", "<leader>fc", builtin.commands, { desc = "Commands" })
-		keymap("n", "<leader>fs", builtin.grep_string, { desc = "Grep string" })
+		keymap("n", "<leader>fs", function()
+			builtin.grep_string({ cwd = project_root() })
+		end, { desc = "Grep string" })
 		keymap("n", "<leader>fd", builtin.diagnostics, { desc = "Diagnostics" })
 		keymap("n", "<leader>fq", builtin.quickfix, { desc = "Quickfix" })
 		keymap("n", "<leader>fl", builtin.loclist, { desc = "Location list" })
@@ -108,7 +121,9 @@ return {
 		keymap("n", "<leader>f<space>", builtin.resume, { desc = "Resume last search" })
 
 		-- Git keymaps
-		keymap("n", "<leader>gf", builtin.git_files, { desc = "Git files" })
+		keymap("n", "<leader>gf", function()
+			builtin.git_files({ cwd = project_root() })
+		end, { desc = "Git files" })
 		keymap("n", "<leader>gb", builtin.git_branches, { desc = "Git branches" })
 		keymap("n", "<leader>gc", builtin.git_commits, { desc = "Git commits" })
 		keymap("n", "<leader>gs", builtin.git_status, { desc = "Git status" })

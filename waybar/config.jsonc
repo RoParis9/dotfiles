@@ -11,7 +11,9 @@
         ],
         "modules-right": [
                 "custom/wallpaper",
+                "backlight",
                 "pulseaudio",
+                "battery",
                 "clock"
         ],
         "pulseaudio": {
@@ -27,6 +29,19 @@
                                 ""
                         ]
                 }
+        },
+        "backlight": {
+                "device": "amdgpu_bl1",
+                "tooltip": false,
+                "scroll-step": 5,
+                "format": " {percent}%",
+                "format-icons": [
+                        "",
+                        "",
+                        "",
+                        "",
+                        ""
+                ]
         },
         "tray": {
                 "icon-size": 18,
@@ -56,9 +71,26 @@
                 "format": " {}%",
                 "max-length": 10
         },
+        "battery": {
+                "states": {
+                        "warning": 30,
+                        "critical": 15
+                },
+                "format": "{icon} {capacity}%  {time}",
+                "format-charging": " {capacity}%  {time}",
+                "format-time": "{H}h{M}m",
+                "format-icons": [
+                        "",
+                        "",
+                        "",
+                        "",
+                        ""
+                ],
+                "tooltip": false
+        },
         "custom/wallpaper": {
                 "format": " ",
                 "tooltip": false,
-                "on-click": "bash ~/.config/system_scripts/wallpaper_change.sh"
+                "on-click": "bash ~/.config/hypr/scripts/random-wallpaper.sh"
         }
 }
