@@ -7,7 +7,7 @@
                 "tray"
         ],
         "modules-center": [
-                "hyprland/workspaces"
+                "ext/workspaces"
         ],
         "modules-right": [
                 "custom/wallpaper",
@@ -34,13 +34,13 @@
                 "exclusive": true,
                 "hidden": true
         },
-        "hyprland/workspaces": {
-                "format": "{id}",
-                "format-icons": {
-                        "active": "{id}"
-                },
+        // hyprland/workspaces clicks are broken on Waybar 0.15 + Hyprland 0.57 Lua IPC.
+        // ext/workspaces uses the Wayland protocol instead of hyprctl dispatch.
+        "ext/workspaces": {
+                "format": "{name}",
+                "on-click": "activate",
                 "disable-scroll": true,
-                "show-special": false
+                "ignore-hidden": true
         },
         "clock": {
                 "timezone": "America/Sao_Paulo",

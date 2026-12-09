@@ -75,10 +75,9 @@
               (setq buffer-auto-save-file-name nil
                     make-backup-files nil))))
 
-
 ;; Core Emacs settings
 (setq-default indent-tabs-mode nil)
-(setq-default tab-width 2)
+(setq-default tab-width 4)
 (setq-default xref-search-program 'ripgrep)
 (setq-default show-trailing-whitespace nil)
 (setq indent-line-function 'insert-tab)
@@ -157,8 +156,33 @@
 (add-hook 'prog-mode-hook 'hl-line-mode)
 (add-hook 'text-mode-hook 'hl-line-mode)
 
-;;auto-closing tags
+;; Enable auto-pairing and auto-indentation
 (electric-pair-mode 1)
+(electric-indent-mode 1)
+
+;; Correct: use boolean t instead of integer 1
+(setq electric-indent-inhibit t)
+
+;; Only re-indent on newline
+(setq electric-indent-chars '(?\n ?\^J))
+
+
+
+(defun my/backward-kill-space-aware ()
+  "Delete preceding horizontal whitespace or a single word cleanly."
+  (interactive)
+  (cond
+   ;; If there are spaces immediately before point, delete them cleanly
+   ((looking-back "[ \t]+" (- (point) 20))
+    (delete-horizontal-space t))
+   ;; Otherwise, do a standard backward word kill, constrained to the current line
+   (t
+    (backward-word))))
+
+(global-set-key (kbd "<C-backspace>") #'my/backward-kill-space-aware)
+
+;; In the minibuffer, C-backspace should really delete (e.g. a path component)
+(define-key minibuffer-local-map (kbd "<C-backspace>") #'backward-kill-word)
 
 ;;auto save config
 (defvar auto-save-directory (concat user-emacs-directory "auto-save/"))
@@ -210,8 +234,8 @@
         auto-save-default nil
         make-backup-files nil))
 
-  ;; Alpha background
-  (add-to-list 'default-frame-alist '(alpha-background . 70))
+;; Alpha background
+(add-to-list 'default-frame-alist '(alpha-background . 70))
 
 ;; Doom Themes
 ;;
@@ -243,60 +267,56 @@
   (doom-themes-org-config))
 
 
- (use-package doom-modeline
-:ensure t
-:init (doom-modeline-mode 1)
-:config
-;; Set a clean, readable height
-(setq doom-modeline-height 25)
+(use-package doom-modeline
+  :ensure t
+  :init (doom-modeline-mode 1)
+  :config
+  ;; Set a clean, readable height
+  (setq doom-modeline-height 25)
 
-;; Avoid heavy HUD indicators or unnecessary extras
-(setq doom-modeline-hud nil)
+  ;; Avoid heavy HUD indicators or unnecessary extras
+  (setq doom-modeline-hud nil)
 
-;; Simplify file path display (options: 'buffer-name, 'file-name, 'truncate-upto-project, etc.)
-(setq doom-modeline-buffer-file-name-style 'truncate-except-project)
+  ;; Simplify file path display (options: 'buffer-name, 'file-name, 'truncate-upto-project, etc.)
+  (setq doom-modeline-buffer-file-name-style 'truncate-except-project)
 
-;; Disable minor modes to keep the modeline clean and fast
-(setq doom-modeline-minor-modes nil)
+  ;; Disable minor modes to keep the modeline clean and fast
+  (setq doom-modeline-minor-modes nil)
 
-;; Display word count automatically in relevant modes
-(setq doom-modeline-enable-word-count t)
+  ;; Display word count automatically in relevant modes
+  (setq doom-modeline-enable-word-count t)
 
-;; Use modern nerd-icons (make sure to run M-x nerd-icons-install-fonts first)
-(setq doom-modeline-icon t)
-(setq doom-modeline-major-mode-icon t)
-(setq doom-modeline-major-mode-color-icon t))
-
-
-
-  ;; All-the-icons on Vertico/Marginalia completion
-  (use-package all-the-icons-completion
-    :straight t
-    :after (marginalia all-the-icons)
-    :hook (marginalia-mode . all-the-icons-completion-marginalia-setup)
-    :init
-    (all-the-icons-completion-mode)
-    :config
-    ;; Ensure icons work properly in completion
-    (setq all-the-icons-completion-method 'all-the-icons-completion-method-ivy)
-    ;; Force icon refresh
-    (add-hook 'after-init-hook
-              (lambda ()
-                (when (display-graphic-p)
-                  (all-the-icons-completion-mode 1)))))
+  ;; Use modern nerd-icons (make sure to run M-x nerd-icons-install-fonts first)
+  (setq doom-modeline-icon t)
+  (setq doom-modeline-major-mode-icon t)
+  (setq doom-modeline-major-mode-color-icon t))
 
 
 
-  ;; Font settings
-  (set-face-attribute
-   'default
-   nil
-   :height 120
-   :family "FiraCode Nerd Font"
-   :weight 'medium
-   :width 'normal)
+;; All-the-icons on Vertico/Marginalia completion
+(use-package all-the-icons-completion
+  :straight t
+  :after (marginalia all-the-icons)
+  :hook (marginalia-mode . all-the-icons-completion-marginalia-setup)
+  :init
+  (all-the-icons-completion-mode)
+  :config
+  ;; Ensure icons work properly in completion
+  (setq all-the-icons-completion-method 'all-the-icons-completion-method-ivy)
+  ;; Force icon refresh
+  (add-hook 'after-init-hook
+            (lambda ()
+              (when (display-graphic-p)
+                (all-the-icons-completion-mode 1)))))
 
-
+;; Font settings
+(set-face-attribute
+ 'default
+ nil
+ :height 120
+ :family "FiraCode Nerd Font"
+ :weight 'medium
+ :width 'normal)
 
 (use-package all-the-icons
   :straight t)
@@ -426,10 +446,6 @@
 (use-package treemacs-icons-dired
   :straight t)
 
-
-
-
-
 (use-package general
   :demand t ;; ensures it's loaded immediately
   :config
@@ -443,7 +459,22 @@
   "e" '(treemacs :which-key "Toggle file explorer")
   "RET" '(consult-bookmark :which-key "Consult Bookmarks"))
 
+;; (general-def
+;;   :states 'normal
+;;   :keymaps 'eglot-mode-map
+;;   "gd" #'xref-find-definitions
+;;   "gr" #'xref-find-references
+;;   "gD" #'xref-find-typeDefinition
+;;   "K"  #'eldoc)
 
+(general-def
+  :states 'normal
+  :keymaps 'lsp-mode-map
+  "gd" #'lsp-find-definition
+  "gr" #'lsp-find-references
+  "gD" #'lsp-find-type-definition
+  "gi" #'lsp-find-implementation
+  "K"  #'lsp-ui-doc-glance)
 
 (use-package gcmh
   :straight t
@@ -462,6 +493,7 @@
   :init
   (setq evil-want-keybinding nil)
   (setq evil-want-integration t)
+  (setq evil-cross-line nil)
   (setq evil-vsplit-window-right t)
   (setq evil-split-window-below t)
   :config
@@ -475,6 +507,16 @@
   (evil-set-initial-state 'message-buffer-mode 'normal))
 
 (define-key evil-normal-state-map (kbd "Q") (lambda () (interactive) (kill-current-buffer)))
+
+(with-eval-after-load 'evil
+  (define-key evil-normal-state-map (kbd "RET") #'newline-and-indent)
+  (define-key evil-insert-state-map (kbd "RET") #'newline-and-indent)
+  (define-key evil-normal-state-map (kbd "<tab>") #'indent-for-tab-command)
+  (define-key evil-normal-state-map (kbd "TAB") #'indent-for-tab-command)
+  (define-key evil-normal-state-map (kbd "<tab>") #'tab-to-tab-stop)
+  (define-key evil-normal-state-map (kbd "<right>") #'evil-forward-char))
+
+(setq-default tab-always-indent 'complete)
 
 ;; Magit before evil-collection: avoids void `magit-auto-revert-mode' when Evil
 ;; initializes magit bindings (byte-code can touch that variable).
@@ -495,7 +537,6 @@
   :after (evil magit)
   :config
   (evil-collection-init))
-
 
 (use-package which-key
   :straight t
@@ -520,7 +561,6 @@
   :config
   (avy-setu'p-default))
 
-
 (use-package yasnippet
   :straight t
   :config
@@ -528,7 +568,9 @@
 
 (use-package yasnippet-snippets
   :straight t
-  :after yasnippet)
+  :after yasnippet
+  :config
+  (yas-reload-all))
 
 ;; (use-package company
 ;;   :straight t
@@ -555,7 +597,6 @@
 ;;   ;; Ensure you have all-the-icons installed for best results:
 ;;   (unless (require 'all-the-icons nil t)
 ;;     (ignore-errors (all-the-icons-install-fonts t))))
-
 
 (use-package corfu
   :straight t
@@ -601,8 +642,6 @@
   
   (setq corfu-auto-exclude-predicate #'my/corfu-auto-exclude-predicate))
 
-
-
 (use-package svg-lib :straight t)
 
 (use-package kind-icon
@@ -619,33 +658,36 @@
   (require 'kind-icon)
   (kind-icon-reset-cache))
 
+(use-package cape
+  :straight t
+  :defer t
+  :bind (("C-c v p" . completion-at-point)
+         ("C-c v d" . cape-dabbrev)
+         ("C-c v f" . cape-file))
+  :config
+  (setq completion-at-point-functions
+        (list
+         #'cape-dabbrev
+         #'cape-file
+         #'cape-keyword
+         #'cape-symbol
+         #'cape-history)))
 
+;; (add-hook 'eglot-managed-mode-hook
+;;           (lambda ()
+;;             (setq-local completion-at-point-functions
+;;                         (list (cape-capf-super
+;;                                #'eglot-completion-at-point
+;;                                #'cape-dabbrev
+;;                                #'cape-file)))))
 
-
-  (use-package cape
-    :straight t
-    :defer t
-    :bind (("C-c v p" . completion-at-point)
-           ("C-c v d" . cape-dabbrev)
-           ("C-c v f" . cape-file))
-    :config
-    (setq completion-at-point-functions
-          (list
-           #'cape-dabbrev
-           #'cape-file
-           #'cape-keyword
-           #'cape-symbol
-           #'cape-history)))
-
-(add-hook 'eglot-managed-mode-hook
+(add-hook 'lsp-completion-mode-hook
           (lambda ()
             (setq-local completion-at-point-functions
                         (list (cape-capf-super
-                               #'eglot-completion-at-point
+                               #'lsp-completion-at-point
                                #'cape-dabbrev
                                #'cape-file)))))
-
-
 
 (use-package orderless
   :straight t
@@ -654,7 +696,8 @@
   (completion-category-defaults nil)
   (completion-category-overrides
    '((file (styles partial-completion))
-     (eglot (styles orderless flex)))))
+     ;; (eglot (styles orderless flex))
+     (lsp-capf (styles orderless flex)))))
 
 (use-package savehist
   :straight t
@@ -697,6 +740,7 @@
 
 (use-package projectile
   :straight t
+  :demand t   ; otherwise deferred: C-x p stays project.el's map until something loads it
   :config
   (define-key projectile-mode-map (kbd "C-x p") 'projectile-command-map)
   (define-key projectile-mode-map (kbd "C-x p t") 'projectile-test-project)
@@ -705,8 +749,45 @@
   (setq projectile-enable-caching t)   
   (setq projectile-project-search-path '("~/orgfile" "~/OrgNotes" "~/Dev"))
   (setq projectile-completion-system 'default)
-  (projectile-mode +1))
+  (projectile-mode +1)
+  ;; C-x p k: pick only among projects that have open buffers
+  (define-key projectile-mode-map [remap projectile-kill-buffers] #'my/projectile-kill-open-project))
 
+(defun my/projectile-kill-open-project ()
+  "Kill the buffers of a project that currently has open buffers.
+Unlike `projectile-kill-buffers', the list only shows open projects, each
+with its buffer count and names. The current project is the default."
+  (interactive)
+  (require 'projectile)
+  (let* (;; Files, dired and terminals only; leave *Messages* and friends alone
+         (buffers-of (lambda (p)
+                       (seq-filter (lambda (b)
+                                     (or (buffer-file-name b)
+                                         (memq (buffer-local-value 'major-mode b)
+                                               '(dired-mode vterm-mode))))
+                                   (projectile-project-buffers (expand-file-name p)))))
+         (projects (seq-filter buffers-of (projectile-open-projects)))
+         (current (when-let* ((root (projectile-project-root)))
+                    (abbreviate-file-name root)))
+         (completion-extra-properties
+          (list :annotation-function
+                (lambda (p)
+                  (let ((bufs (funcall buffers-of p)))
+                    (format "  %d buffers: %s" (length bufs)
+                            (truncate-string-to-width
+                             (mapconcat #'buffer-name bufs ", ") 80 nil nil "…")))))))
+    (unless projects
+      (user-error "No project has open buffers"))
+    (let* ((project (completing-read "Kill buffers of open project: " projects
+                                     nil t nil nil (and (member current projects) current)))
+           (bufs (funcall buffers-of project)))
+      (when (yes-or-no-p (format "Kill %d buffers of %s? " (length bufs) project))
+        (mapc #'kill-buffer bufs)
+        (message "Killed %d buffers of %s" (length bufs) project)))))
+
+(my/leader-keys
+  "p"  '(:ignore t :which-key "project")
+  "pk" '(my/projectile-kill-open-project :which-key "kill open project buffers"))
 
 (use-package rainbow-mode
   :straight t
@@ -718,8 +799,6 @@
   (prog-mode . rainbow-delimiters-mode)
   (emacs-lisp-mode . rainbow-delimiters-mode)
   (org-mode . rainbow-delimiters-mode))
-
-
 
 (use-package org
   :init
@@ -771,35 +850,34 @@
   :config
   (setq org-bullets-bullet-list '("◉" "○" "●" "○" "●" "○" "●")))
 
+(use-package vterm
+  :straight t
+  :commands vterm
+  :config
+  ;; --- Basic vterm settings ---
+  (setq term-prompt-regexp "^[^#$%>\n]*[#$%>] *")
+  (setq vterm-shell "zsh")
+  (setq vterm-copy-mode t)
+  (setq vterm-max-scrollback 10000)
 
-  (use-package vterm
-    :straight t
-    :commands vterm
-    :config
-    ;; --- Basic vterm settings ---
-    (setq term-prompt-regexp "^[^#$%>\n]*[#$%>] *")
-    (setq vterm-shell "zsh")
-    (setq vterm-copy-mode t)
-    (setq vterm-max-scrollback 10000)
+  ;; --- Make Ctrl+V and Ctrl+Shift+V paste in vterm ---
+  (define-key vterm-mode-map (kbd "C-v") #'vterm-yank)
+  (define-key vterm-mode-map (kbd "C-S-v") #'vterm-yank)
 
-    ;; --- Make Ctrl+V and Ctrl+Shift+V paste in vterm ---
-    (define-key vterm-mode-map (kbd "C-v") #'vterm-yank)
-    (define-key vterm-mode-map (kbd "C-S-v") #'vterm-yank)
+  ;; --- Automatically open vterm in current file's directory ---
+  (defun my/vterm-project-root-or-default ()
+    "Return current buffer's directory or default-directory."
+    (or (and buffer-file-name (file-name-directory buffer-file-name))
+        default-directory))
 
-    ;; --- Automatically open vterm in current file's directory ---
-    (defun my/vterm-project-root-or-default ()
-      "Return current buffer's directory or default-directory."
-      (or (and buffer-file-name (file-name-directory buffer-file-name))
-          default-directory))
+  (defun my/vterm-in-current-dir ()
+    "Open a vterm in the same directory as the current file."
+    (interactive)
+    (let ((default-directory (my/vterm-project-root-or-default)))
+      (vterm)))
 
-    (defun my/vterm-in-current-dir ()
-      "Open a vterm in the same directory as the current file."
-      (interactive)
-      (let ((default-directory (my/vterm-project-root-or-default)))
-        (vterm)))
-
-    ;; Optionally rebind the default vterm key
-    (global-set-key (kbd "C-c v t") #'my/vterm-in-current-dir))
+  ;; Optionally rebind the default vterm key
+  (global-set-key (kbd "C-c v t") #'my/vterm-in-current-dir))
 
 (use-package vterm-toggle
   :straight t
@@ -829,25 +907,43 @@
                  (side . bottom)
                  (slot . 0))))
 
+;; Only autoloaded: with `use-package-always-defer' a :config block here never
+;; ran, so the old C-c v bindings were never set.
 (use-package multi-vterm
   :straight t
-  :config
-  ;; Function: Open multi-vterm in current buffer's directory
-  (defun my/multi-vterm-in-current-directory ()
-    "Open a new multi-vterm in the same directory as the current buffer."
-    (interactive)
-    (let ((default-directory
-           (if (buffer-file-name)
-               (file-name-directory (buffer-file-name))
-             default-directory)))
-      (multi-vterm)))
+  :commands (multi-vterm multi-vterm-next multi-vterm-prev multi-vterm-project))
 
-  ;; Keybindings for multi-vterm
-  (global-set-key (kbd "C-c v n") #'my/multi-vterm-in-current-directory)
-  (global-set-key (kbd "C-c v p") #'multi-vterm-prev)
-  (global-set-key (kbd "C-c v c") #'multi-vterm-next))
+(defun my/multi-vterm-in-current-directory ()
+  "Open a new multi-vterm in the same directory as the current buffer."
+  (interactive)
+  (let ((default-directory
+         (if (buffer-file-name)
+             (file-name-directory (buffer-file-name))
+           default-directory)))
+    (multi-vterm)))
 
+;; Sofle v2: Alt sits under the left thumb, so Alt + right home row is a
+;; no-reach chord. Inside any terminal, insert or normal state:
+;;   M-t  new terminal     M-h  previous terminal     M-l  next terminal
+(with-eval-after-load 'vterm
+  (evil-define-key '(normal insert) vterm-mode-map
+    (kbd "M-t") #'my/multi-vterm-in-current-directory
+    (kbd "M-h") #'multi-vterm-prev
+    (kbd "M-l") #'multi-vterm-next))
 
+;; From any buffer in normal state: SPC t ...
+(my/leader-keys
+  "t"  '(:ignore t :which-key "terminal")
+  "tt" '(my/vterm-toggle-in-current-directory :which-key "toggle terminal")
+  "tn" '(my/multi-vterm-in-current-directory :which-key "new terminal")
+  "tp" '(multi-vterm-project :which-key "project terminal")
+  "th" '(multi-vterm-prev :which-key "previous terminal")
+  "tl" '(multi-vterm-next :which-key "next terminal"))
+
+;; C-c v p belongs to Cape (completion-at-point), so prev/next use h/l here too
+(global-set-key (kbd "C-c v n") #'my/multi-vterm-in-current-directory)
+(global-set-key (kbd "C-c v h") #'multi-vterm-prev)
+(global-set-key (kbd "C-c v l") #'multi-vterm-next)
 
 (use-package diff-hl
   :straight t
@@ -860,16 +956,13 @@
   (add-hook 'magit-pre-refresh-hook 'diff-hl-magit-pre-refresh)
   (add-hook 'magit-post-refresh-hook 'diff-hl-magit-post-refresh))
 
-
 (use-package git-timemachine
   :straight t
   :bind ("C-c g t" . git-timemachine))
 
-
 (use-package forge
   :straight t
   :after magit)
-
 
 (use-package smerge-mode
   :ensure nil ;; Built-in
@@ -880,7 +973,6 @@
     (smerge-mode 1)
     ;; You can use M-x smerge-keep-current, etc.
     (message "Smerge active: Use C-c ^ n/p to move, C-c ^ m/t to keep mine/theirs")))
-
 
 (use-package blamer
   :straight (blamer :type git :host github :repo "artawower/blamer.el")
@@ -898,8 +990,6 @@
   ;; Optional: Make the face look a bit more subtle (dimmed)
   (set-face-attribute 'blamer-face nil :foreground "#7a88cf" :italic t))
 
-
-
 (use-package diff-hl
   :init
   (global-diff-hl-mode))
@@ -913,8 +1003,26 @@
 ;; Flycheck integration
 (use-package flycheck
   :straight t
-  :init (global-flycheck-mode))
+  :init (global-flycheck-mode)
+  :custom
+  ;; Show the error under the cursor after it rests for 1.5s
+  (flycheck-display-errors-delay 1.5))
 
+;; Show that error in a popup at point instead of the echo area
+(use-package flycheck-posframe
+  :straight t
+  :after flycheck
+  :hook (flycheck-mode . flycheck-posframe-mode)
+  :custom
+  (flycheck-posframe-position 'point-bottom-left-corner)
+  (flycheck-posframe-border-width 1)
+  :config
+  ;; Not while typing in insert state or while the Corfu popup is open
+  (add-hook 'flycheck-posframe-inhibit-functions
+            (lambda (&rest _) (bound-and-true-p evil-insert-state-minor-mode)))
+  (add-hook 'flycheck-posframe-inhibit-functions
+            (lambda (&rest _) (and (fboundp 'corfu--popup-visible-p)
+                                   (corfu--popup-visible-p)))))
 
 (use-package treesit
   :straight nil
@@ -966,20 +1074,19 @@
   (add-to-list 'auto-mode-alist '("\\.tsx\\'" . tsx-ts-mode))
   (add-to-list 'auto-mode-alist '("\\.jsx\\'" . js-ts-mode)))
 
-  ;; 4. Prisma Specific Setup
-  (use-package prisma-ts-mode
-    :straight (:host github :repo "nverno/prisma-ts-mode")
-    :mode "\\.prisma\\'"
-    :hook (prisma-ts-mode . eglot-ensure))
-    ;; Register the prisma lsp client for the new ts-mode
+;; 4. Prisma Specific Setup
+(use-package prisma-ts-mode
+  :straight (:host github :repo "nverno/prisma-ts-mode")
+  :mode "\\.prisma\\'")
+;; lsp-mode starts via `my/lsp-maybe-start'; the client is registered in Lsp Mode
 
-
+;; Hover docs now come from lsp-ui-doc; eldoc-box only on demand
 (use-package eldoc-box
-  :hook (eglot-managed-mode . eldoc-box-hover-mode)
+  ;; :hook (eglot-managed-mode . eldoc-box-hover-mode)
+  :commands (eldoc-box-help-at-point eldoc-box-hover-mode)
   :custom
   (eldoc-box-max-pixel-height 400)
   (eldoc-box-max-pixel-width 600))
-
 
 (use-package rust-mode
   :straight t
@@ -1038,7 +1145,8 @@
           (tsx        . ("https://github.com/tree-sitter/tree-sitter-typescript" "master" "tsx/src"))
           (python     . ("https://github.com/tree-sitter/tree-sitter-python"))
           (rust       . ("https://github.com/tree-sitter/tree-sitter-rust"))
-          (toml       . ("https://github.com/tree-sitter/tree-sitter-toml"))
+          (lua        . ("https://github.com/tree-sitter-grammars/tree-sitter-lua"))
+          (toml      . ("https://github.com/tree-sitter/tree-sitter-toml"))
           (json       . ("https://github.com/tree-sitter/tree-sitter-json"))
           (yaml       . ("https://github.com/ikatyang/tree-sitter-yaml"))
           (css        . ("https://github.com/tree-sitter/tree-sitter-css"))
@@ -1055,54 +1163,214 @@
           (typescript-mode . typescript-ts-mode)
           (go-mode         . go-ts-mode)
           (rust-mode       . rust-ts-mode)
+          (lua-mode        . lua-ts-mode)
           (bash-mode       . bash-ts-mode)
           (sh-mode         . bash-ts-mode)
           (css-mode        . css-ts-mode)
           (json-mode       . json-ts-mode)
           (yaml-mode       . yaml-ts-mode)
           (c-mode          . c-ts-mode)
-          (c++-mode        . c++-ts-mode))))
+          (c++-mode        . c++-ts-mode)))
 
-;; tsx files -> tsx-ts-mode
-(add-to-list 'auto-mode-alist '("\\.tsx\\'" . tsx-ts-mode))
-;; js files -> js-ts-mode (overrides any earlier entry)
-(add-to-list 'auto-mode-alist '("\\.js\\'"  . js-ts-mode) t)
-(add-to-list 'auto-mode-alist '("\\.mjs\\'" . js-ts-mode) t)
-(add-to-list 'auto-mode-alist '("\\.cjs\\'" . js-ts-mode) t)
+  ;; tsx files use tsx-ts-mode
+  (add-to-list 'auto-mode-alist '("\\.tsx\\'" . tsx-ts-mode))
+  ;; lua files use lua-ts-mode (built into Emacs 30+)
+  (add-to-list 'auto-mode-alist '("\\.lua\\'" . lua-ts-mode))
+  ;; js files use js-ts-mode (overrides any earlier entry)
+  (add-to-list 'auto-mode-alist '("\\.js\\'"  . js-ts-mode) t)
+  (add-to-list 'auto-mode-alist '("\\.mjs\\'" . js-ts-mode) t)
+  (add-to-list 'auto-mode-alist '("\\.cjs\\'" . js-ts-mode) t))
 
-(use-package eglot
-  :straight nil
-  :hook ((rust-ts-mode . eglot-ensure)
-         (go-ts-mode . eglot-ensure)
-         (typescript-ts-mode . eglot-ensure)
-         (tsx-ts-mode . eglot-ensure)
-         (js-ts-mode . eglot-ensure)
-         (python-ts-mode . eglot-ensure)
-         (tuareg-mode . eglot-ensure)
-         (solidity-mode . eglot-ensure)
-         (c-ts-mode . eglot-ensure)
-         (c++-ts-mode . eglot-ensure))
+;; (use-package eglot
+;;   :straight nil
+;;   :hook ((rust-ts-mode . eglot-ensure)
+;;          (go-ts-mode . eglot-ensure)
+;;          (typescript-ts-mode . eglot-ensure)
+;;          (tsx-ts-mode . eglot-ensure)
+;;          (js-ts-mode . eglot-ensure)
+;;          (python-ts-mode . eglot-ensure)
+;;          (tuareg-mode . eglot-ensure)
+;;          (solidity-mode . eglot-ensure)
+;;          (c-ts-mode . eglot-ensure)
+;;          (c++-ts-mode . eglot-ensure))
+;;   :config
+;;   ;; Server programs
+;;   (add-to-list 'eglot-server-programs '(rust-ts-mode . ("rust-analyzer")))
+;;   (add-to-list 'eglot-server-programs '(go-ts-mode . ("gopls")))
+;;   (add-to-list 'eglot-server-programs
+;;                '((typescript-ts-mode tsx-ts-mode js-ts-mode)
+;;                  . ("typescript-language-server" "--stdio")))
+;;   (add-to-list 'eglot-server-programs
+;;                '(python-ts-mode . ("basedpyright-langserver" "--stdio")))
+;;   (add-to-list 'eglot-server-programs '(tuareg-mode . ("ocamllsp")))
+;;   (add-to-list 'eglot-server-programs
+;;                '(solidity-mode . ("nomicfoundation-solidity-language-server" "--stdio")))
+;;   ;; C / C++
+;;   (add-to-list 'eglot-server-programs
+;;                '((c-ts-mode c++-ts-mode) . ("clangd")))
+;;   ;; Performance
+;;   (setq eglot-events-buffer-size 0)
+;;   (setq eglot-sync-connect nil)
+;;   (setq eglot-autoshutdown t)
+;;   ;; Suppress verbose JSON-RPC logging entirely
+;;   (fset #'jsonrpc--log-event #'ignore))
+
+;; Language servers live in user dirs; make sure GUI Emacs can find them
+;; even when it wasn't started from a login shell.
+(dolist (dir '("~/.cargo/bin" "~/go/bin" "~/.opam/default/bin" "~/.local/bin"))
+  (let ((dir (expand-file-name dir)))
+    (when (file-directory-p dir)
+      (add-to-list 'exec-path dir)
+      (unless (member dir (split-string (or (getenv "PATH") "") path-separator))
+        (setenv "PATH" (concat dir path-separator (getenv "PATH")))))))
+
+;; Major modes (and every mode derived from them, e.g. jtsx-*) that get
+;; lsp-mode automatically. Elisp is left out on purpose: Emacs itself already
+;; gives elisp completion, xref and eldoc, and there is no mature elisp server.
+(defvar my/lsp-modes
+  '(rust-ts-mode rust-mode rustic-mode
+    go-ts-mode
+    python-ts-mode python-mode
+    typescript-ts-mode tsx-ts-mode js-ts-mode
+    tuareg-mode
+    lua-ts-mode lua-mode
+    solidity-mode
+    c-ts-mode c++-ts-mode
+    prisma-ts-mode)
+  "Major modes where lsp-mode starts automatically.")
+
+(defun my/lsp-maybe-start ()
+  "Start lsp-mode (deferred) in file buffers whose major mode is in `my/lsp-modes'."
+  (when (and buffer-file-name
+             (apply #'derived-mode-p my/lsp-modes))
+    (lsp-deferred)))
+
+(add-hook 'prog-mode-hook #'my/lsp-maybe-start)
+
+(use-package lsp-mode
+  :straight t
+  :commands (lsp lsp-deferred)
+  :init
+  (setq lsp-keymap-prefix "C-c l")
+  :custom
+  ;; Only load the clients actually used, instead of all ~150. Faster first start,
+  ;; and skips lsp-ts-query, whose `(cl-remove-if #'nil ...)' errors on Emacs 31.
+  (lsp-client-packages '(lsp-rust lsp-go lsp-javascript lsp-eslint lsp-ocaml
+                         lsp-lua lsp-solidity lsp-clangd lsp-nix lsp-yaml
+                         lsp-json lsp-toml lsp-dockerfile lsp-bash lsp-css
+                         lsp-html lsp-terraform))
+  ;; --- Completion: Corfu + Orderless drive the UI through capf ---
+  (lsp-completion-provider :none)
+  (lsp-completion-show-detail t)
+  (lsp-completion-show-kind t)
+  ;; --- Diagnostics through the already-enabled flycheck ---
+  (lsp-diagnostics-provider :flycheck)
+  ;; --- Performance ---
+  (lsp-idle-delay 0.2)
+  (lsp-log-io nil)
+  (lsp-print-performance nil)
+  (lsp-response-timeout 5)
+  (lsp-keep-workspace-alive nil)
+  (lsp-enable-file-watchers nil)          ; biggest win on large repos
+  (lsp-auto-guess-root t)                 ; no "import project?" prompt
+  (lsp-semantic-tokens-enable nil)        ; tree-sitter already highlights
+  (lsp-enable-folding nil)
+  (lsp-enable-links nil)
+  (lsp-enable-text-document-color nil)
+  (lsp-enable-on-type-formatting nil)
+  (lsp-enable-indentation nil)            ; apheleia formats on save
+  (lsp-enable-snippet nil)
+  (lsp-lens-enable nil)
+  (lsp-inlay-hint-enable nil)
+  ;; Breadcrumb in the header line: project path, file, symbol
+  (lsp-headerline-breadcrumb-enable t)
+  (lsp-headerline-breadcrumb-segments '(path-up-to-project file symbols))
+  (lsp-headerline-breadcrumb-enable-diagnostics nil) ; don't recolor it on every error
+  (lsp-modeline-code-actions-enable nil)
+  (lsp-modeline-diagnostics-enable nil)
+  (lsp-signature-render-documentation nil)
+  (lsp-eldoc-render-all nil)
+  ;; --- Servers ---
+  (lsp-clients-lua-language-server-command '("lua-language-server"))
+  (lsp-rust-analyzer-cargo-watch-command "clippy")
+  (lsp-go-analyses '((nilness . t)
+                     (unusedwrite . t)
+                     (unusedparams . t)))
+  :bind (:map lsp-mode-map
+              ("C-c C-f" . lsp-format-buffer))
   :config
-  ;; Server programs
-  (add-to-list 'eglot-server-programs '(rust-ts-mode . ("rust-analyzer")))
-  (add-to-list 'eglot-server-programs '(go-ts-mode . ("gopls")))
-  (add-to-list 'eglot-server-programs
-               '((typescript-ts-mode tsx-ts-mode js-ts-mode)
-                 . ("typescript-language-server" "--stdio")))
-  (add-to-list 'eglot-server-programs
-               '(python-ts-mode . ("basedpyright-langserver" "--stdio")))
-  (add-to-list 'eglot-server-programs '(tuareg-mode . ("ocamllsp")))
-  (add-to-list 'eglot-server-programs
-               '(solidity-mode . ("nomicfoundation-solidity-language-server" "--stdio")))
-  ;; C / C++
-  (add-to-list 'eglot-server-programs
-               '((c-ts-mode c++-ts-mode) . ("clangd")))
-  ;; Performance
-  (setq eglot-events-buffer-size 0)
-  (setq eglot-sync-connect nil)
-  (setq eglot-autoshutdown t)
-  ;; Suppress verbose JSON-RPC logging entirely
-  (fset #'jsonrpc--log-event #'ignore))
+  ;; Prisma isn't built into lsp-mode
+  (add-to-list 'lsp-language-id-configuration '(prisma-ts-mode . "prisma"))
+  (lsp-register-client
+   (make-lsp-client :new-connection (lsp-stdio-connection '("prisma-language-server" "--stdio"))
+                    :major-modes '(prisma-ts-mode prisma-mode)
+                    :priority 1
+                    :server-id 'prisma-ls)))
+
+;; Python: basedpyright (installed in ~/.local/bin)
+(use-package lsp-pyright
+  :straight t
+  :after lsp-mode
+  :demand t
+  :custom
+  (lsp-pyright-langserver-command "basedpyright"))
+
+(use-package lsp-ui
+  :straight t
+  :commands (lsp-ui-mode)
+  :hook (lsp-mode . lsp-ui-mode)
+  :custom
+  ;; Sideline (off: it re-renders on every cursor move)
+  (lsp-ui-sideline-enable nil)
+  ;; Documentation popup
+  (lsp-ui-doc-enable t)
+  (lsp-ui-doc-header t)
+  (lsp-ui-doc-delay 0.3)
+  (lsp-ui-doc-position 'at-point)
+  (lsp-ui-doc-show-with-cursor nil)
+  (lsp-ui-doc-show-with-mouse t))
+
+(use-package consult-lsp
+  :straight t
+  :after (lsp-mode consult)
+  :bind (:map lsp-mode-map
+              ([remap xref-find-apropos] . consult-lsp-symbols)))
+
+;; emacs-lsp-booster (~/.cargo/bin) sits between Emacs and each server: it parses
+;; the JSON off the main thread and hands Emacs ready-made elisp bytecode.
+;; Together with LSP_USE_PLISTS=true (set in early-init.el) this gets lsp-mode
+;; close to lsp-bridge speed. https://github.com/blahgeek/emacs-lsp-booster
+(defun lsp-booster--advice-json-parse (old-fn &rest args)
+  "Try to parse bytecode instead of json."
+  (or
+   (when (equal (following-char) ?#)
+     (let ((bytecode (read (current-buffer))))
+       (when (byte-code-function-p bytecode)
+         (funcall bytecode))))
+   (apply old-fn args)))
+
+(defun lsp-booster--advice-final-command (old-fn cmd &optional test?)
+  "Prepend emacs-lsp-booster command to lsp CMD."
+  (let ((orig-result (funcall old-fn cmd test?)))
+    (if (and (not test?)
+             (not (file-remote-p default-directory))
+             lsp-use-plists
+             (not (functionp 'json-rpc-connection))
+             (executable-find "emacs-lsp-booster"))
+        (progn
+          (when-let* ((command-from-exec-path (executable-find (car orig-result))))
+            (setcar orig-result command-from-exec-path))
+          (cons "emacs-lsp-booster" orig-result))
+      orig-result)))
+
+(with-eval-after-load 'lsp-mode
+  (advice-add (if (progn (require 'json)
+                         (fboundp 'json-parse-buffer))
+                  'json-parse-buffer
+                'json-read)
+              :around
+              #'lsp-booster--advice-json-parse)
+  (advice-add 'lsp-resolve-final-command :around #'lsp-booster--advice-final-command))
 
 (use-package nix-ts-mode
   :mode "\\.nix\\'"
@@ -1112,9 +1380,59 @@
   (add-to-list 'treesit-language-source-alist
                '(nix "https://github.com/nix-community/tree-sitter-nix")))
 
-
 (use-package dotenv-mode
   :straight t
   :mode ("\\.env\\..*\\'" . dotenv-mode)
   :mode ("\\.env\\'" . dotenv-mode))
 
+(use-package apheleia
+  :straight t
+  :demand t
+  :config
+  ;; Formatter per language. Modes derived from these (jtsx-*) inherit them.
+  ;; Apheleia's defaults already cover: rustfmt (Rust), gofmt (Go),
+  ;; prettier (ts/tsx/js), ocamlformat (OCaml), clang-format (C/C++) and
+  ;; stylua (Lua). Only Python differs: ruff instead of black.
+  (setf (alist-get 'python-ts-mode apheleia-mode-alist) '(ruff-isort ruff))
+  (setf (alist-get 'python-mode apheleia-mode-alist) '(ruff-isort ruff))
+
+  ;; Format only on an explicit save (C-x C-s / :w). super-save writes the
+  ;; buffer every second of idle time, which would otherwise reformat the
+  ;; code while you're still typing.
+  (defun my/apheleia-only-on-manual-save (&rest _)
+    (memq this-command '(save-buffer evil-write evil-save evil-ex evil-write-all)))
+  (advice-add 'apheleia-format-after-save :before-while #'my/apheleia-only-on-manual-save)
+
+  ;; super-save has usually written the buffer already, so a later :w finds
+  ;; nothing to save and `after-save-hook' never runs. Format anyway.
+  (defun my/apheleia-format-unmodified-save (orig &rest args)
+    (let ((was-modified (buffer-modified-p)))
+      (prog1 (apply orig args)
+        (when (and (not was-modified) apheleia-mode buffer-file-name)
+          (apheleia-format-after-save)))))
+  (advice-add 'save-buffer :around #'my/apheleia-format-unmodified-save)
+
+  (apheleia-global-mode +1))
+
+;; Permanent helper function to format all Elisp source blocks in Org files
+(defun my/format-all-elisp-blocks ()
+  "Iterate through every emacs-lisp source block in the current Org buffer 
+and format/indent it using proper Emacs Lisp rules."
+  (interactive)
+  (save-excursion
+    (goto-char (point-min))
+    (while (re-search-forward "^[ \t]*#\\+begin_src[ \t]+emacs-lisp" nil t)
+      (org-edit-special)
+      (indent-region (point-min) (point-max))
+      (org-edit-src-exit))))
+
+;; Run it before saving an Org file, but only on an explicit save (C-x C-s / :w).
+;; auto-save-visited-mode and super-save also trigger before-save-hook every
+;; second or so, which would re-indent every block constantly.
+(defun my/format-elisp-blocks-on-manual-save ()
+  (when (memq this-command '(save-buffer evil-write evil-save evil-ex))
+    (my/format-all-elisp-blocks)))
+
+(add-hook 'org-mode-hook
+          (lambda ()
+            (add-hook 'before-save-hook #'my/format-elisp-blocks-on-manual-save nil t)))
